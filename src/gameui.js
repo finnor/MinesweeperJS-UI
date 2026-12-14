@@ -1,3 +1,5 @@
+import getNumberClass from "./number-class";
+
 export default class GameUI {
   constructor(game, announceOutcome, toggleTimer, setMineCount, clearAlert) {
     this.game = game;
@@ -16,35 +18,37 @@ export default class GameUI {
     for(let i=0; i<this.game.getLength(); i++) {
       table.appendChild(this.row(i));
     }
-    let hoveredCell = null;
     let leftMouse = false;
     let rightMouse = false;
     let ctrlKey = false;
     let mouseWheel = false;
+    let chordReleased = false;
+    const releaseMouseButton = (button) => {
+      if(button===0) {
+        leftMouse = false;
+      } else if(button===1) {
+        mouseWheel = false;
+      } else if(button===2) {
+        rightMouse = false;
+      }
+    };
     table.addEventListener("contextmenu", (e) => { e.preventDefault(); return false; });
     table.addEventListener("mousewheel", (e) => { e.preventDefault(); return false; });
     table.addEventListener("mouseover", (e) => {
       // if button -> not the table
       if(e.target.classList.contains("cell-btn")) {
-        hoveredCell = e.target;
         // if left and right click, depress all neighboring cells
         if((leftMouse && rightMouse) || (mouseWheel) || (leftMouse && ctrlKey)) {
           // press cell and neighbors
-          this.pressNeighbors(hoveredCell);
-        } else if (leftMouse && !hoveredCell.classList.contains("disabled") && !hoveredCell.classList.contains("flag")) {
+          this.pressNeighbors(e.target);
+        } else if (leftMouse && !e.target.classList.contains("disabled") && !e.target.classList.contains("flag")) {
           // press current cell
-          hoveredCell.classList.add("active");
+          e.target.classList.add("active");
         }
       }
     });
     table.addEventListener("mouseout", (e) => {
-      hoveredCell = null;
-      //if leaving game area clear clicks
-      if(e.target.classList.contains("board")) {
-        leftMouse = false;
-        rightMouse = false;
-      // if leaving button, remove depressions
-      } else if (e.target.classList.contains("cell-btn")) {
+      if(e.target.classList.contains("cell-btn")) {
         if((leftMouse && rightMouse) || (mouseWheel) || (leftMouse && ctrlKey)) {
           // unpress cell and neighbors
           this.unpressNeighbors(e.target);
@@ -53,6 +57,14 @@ export default class GameUI {
           e.target.classList.remove("active");
         }
       }
+    });
+    table.addEventListener("mouseleave", () => {
+      leftMouse = false;
+      rightMouse = false;
+      mouseWheel = false;
+      ctrlKey = false;
+      chordReleased = false;
+      table.querySelectorAll(".active").forEach(cell => cell.classList.remove("active"));
     });
     table.addEventListener("mousedown", (e) => {
       // if button -> not the table
@@ -65,39 +77,48 @@ export default class GameUI {
           rightMouse = true;
         }
         ctrlKey = e.ctrlKey;
+        if(leftMouse && rightMouse) {
+          chordReleased = false;
+        }
 
         if((leftMouse && rightMouse) || (mouseWheel) || (leftMouse && ctrlKey)) {
           // press cell and neighbors
-          this.pressNeighbors(hoveredCell);
-        } else if (leftMouse && !hoveredCell.classList.contains("disabled") && !hoveredCell.classList.contains("flag")) {
+          this.pressNeighbors(e.target);
+        } else if (leftMouse && !e.target.classList.contains("disabled") && !e.target.classList.contains("flag")) {
           // press current cell
-          hoveredCell.classList.add("active");
+          e.target.classList.add("active");
         }
       }
     });
 
     let firstMove = true;
     table.addEventListener("mouseup", (e) => {
-      // if button -> not the table
-      if(e.target.classList.contains("cell-btn")) {
-        // clear no moves alert if set
-        this.clearAlert();
-
-        if(firstMove) {
-          firstMove = false;
-          this.toggleTimer();
+      if(!e.target.classList.contains("cell-btn")) {
+        const chord = leftMouse && rightMouse && e.button!==1;
+        releaseMouseButton(e.button);
+        chordReleased = (chord || chordReleased) && (leftMouse || rightMouse);
+        ctrlKey = e.ctrlKey;
+        table.querySelectorAll(".active").forEach(cell => cell.classList.remove("active"));
+        return;
+      }
+      if((e.button===0 && leftMouse) || (e.button===1 && mouseWheel) || (e.button===2 && rightMouse)) {
+        const chord = leftMouse && rightMouse && e.button!==1;
+        e.target.classList.remove("active");
+        // A two-button chord is handled on the first release, not both.
+        if(!chordReleased || e.button===1) {
+          this.clearAlert();
+          if(firstMove) {
+            firstMove = false;
+            this.toggleTimer();
+          }
+          this.processClick(e.target, leftMouse, rightMouse, mouseWheel, ctrlKey);
         }
 
-        // process the click
-        this.processClick(hoveredCell, leftMouse, rightMouse, mouseWheel, ctrlKey);
-
-        // unset mouse click state
-        if(e.button===0) {
-          leftMouse = false;
-        } else if (e.button===1) {
-          mouseWheel = false;
-        } else if(e.button===2) {
-          rightMouse = false;
+        releaseMouseButton(e.button);
+        if(chord) {
+          chordReleased = true;
+        } else if(!leftMouse && !rightMouse) {
+          chordReleased = false;
         }
         ctrlKey = e.ctrlKey;
         return false;
@@ -108,8 +129,8 @@ export default class GameUI {
   }
 
   /**
-   * Presses down on the current cell and all neightbors
-   * @param {HTMLELement} cell
+   * Presses down on the current cell and all neighbors
+   * @param {HTMLElement} cell
    */
   pressNeighbors(cell) {
     const x = parseInt(cell.dataset.x);
@@ -122,8 +143,8 @@ export default class GameUI {
   }
 
   /**
-   * Unpresses down on the current cell and all neightbors
-   * @param {HTMLELement} cell
+   * Releases the current cell and all neighbors
+   * @param {HTMLElement} cell
    */
   unpressNeighbors(cell) {
     const x = parseInt(cell.dataset.x);
@@ -139,7 +160,7 @@ export default class GameUI {
    * @param {Number} y
    */
   getNeighbors(x, y) {
-    let neighbors = [];
+    const neighbors = [];
     for(let i=Math.max(0, y-1); i<Math.min(this.game.getLength(), y+2); i++) {
       for(let j=Math.max(0, x-1); j<Math.min(this.game.getWidth(), x+2); j++) {
         neighbors.push(document.getElementById("ms-js-cell-" + j + "-" + i));
@@ -182,49 +203,34 @@ export default class GameUI {
   }
 
   /**
-   * Makes the adjustment to the board inidicated by
+   * Makes the adjustment to the board indicated by
    * the outcome of a click in the game
    * @param {Object} outcome
    */
   processOutcome(outcome) {
-    // if has state outcome, then indictates win or loss
     if(outcome.state) {
       if(outcome.state==="LOSE") {
-        let tempCell = document.getElementById("ms-js-cell-"+outcome.x+"-"+outcome.y);
-        tempCell.classList.add("mine", "losing-move", "disabled");
+        const cell = document.getElementById("ms-js-cell-"+outcome.x+"-"+outcome.y);
+        cell.classList.add("mine", "losing-move", "disabled");
         this.announceOutcome(false);
       } else if(outcome.state==="WIN") {
         this.announceOutcome(true);
       }
-
-      // stop timer
       this.toggleTimer();
+      return;
+    }
 
-    // else reveal or flag
+    const cell = document.getElementById("ms-js-cell-"+outcome.x+"-"+outcome.y);
+    if(typeof outcome.value==="boolean") {
+      cell.classList.toggle("flag", outcome.value);
+      this.setMineCount(outcome.value ? "-" : "+");
+    } else if(outcome.value==="X") {
+      cell.classList.add("mine", "disabled");
+    } else if(outcome.value===0) {
+      cell.classList.add("zero", "disabled");
     } else {
-      // if value is boolean then indicates toggle flag state
-      if(typeof outcome.value==="boolean") {
-        if(outcome.value) {
-          let tempCell = document.getElementById("ms-js-cell-"+outcome.x+"-"+outcome.y);
-          tempCell.classList.add("flag");
-          this.setMineCount("-");
-        } else {
-          let tempCell = document.getElementById("ms-js-cell-"+outcome.x+"-"+outcome.y);
-          tempCell.classList.remove("flag");
-          this.setMineCount("+");
-        }
-      // else is reveal cell
-      } else {
-        let tempCell = document.getElementById("ms-js-cell-"+outcome.x+"-"+outcome.y);
-        if(outcome.value==="X") {
-          tempCell.classList.add("mine", "disabled");
-        } else if (outcome.value===0) {
-          tempCell.classList.add("zero", "disabled");
-        } else {
-          tempCell.classList.add(this.getNumberClass(outcome.value), "disabled");
-          tempCell.innerHTML = outcome.value;
-        }
-      }
+      cell.classList.add(this.getNumberClass(outcome.value), "disabled");
+      cell.textContent = outcome.value;
     }
   }
 
@@ -233,11 +239,7 @@ export default class GameUI {
    * @param {Number} number
    */
   getNumberClass(number) {
-    const numberClass = [
-      "zero", "one", "two", "three", "four",
-      "five", "six", "seven", "eight"
-    ];
-    return numberClass[number];
+    return getNumberClass(number);
   }
 
   /**

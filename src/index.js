@@ -16,7 +16,7 @@ export default class AllUI {
    */
   create() {
     this.headerUI = new HeaderUI(this.newGame.bind(this), this.difficulty);
-    this.gameUI = new GameUI(this.game, this.announceOutcome, this.toggleTimer.bind(this), this.setMineCount, this.clearAlert);
+    this.gameUI = new GameUI(this.game, this.announceOutcome, this.toggleTimer.bind(this), this.setMineCount, this.clearAlert.bind(this));
     if(this.solver) {
       this.solverUI = new SolverUI(this.solver, this.setClickable, this.setMineable);
     }
@@ -48,6 +48,7 @@ export default class AllUI {
   newGame(x, y, mines) {
     this.game.newGame(x, y, mines);
     document.getElementById("ms-js-game-container").replaceChild(this.gameUI.create(), document.getElementById("ms-js-board"));
+    document.getElementById("ms-js-new-game").classList.remove("win", "loss");
     this.stopTimer();
     this.setTime(0);
     this.setMineCount(mines);
@@ -64,11 +65,8 @@ export default class AllUI {
    */
   announceOutcome(win) {
     const outcomeBtn = document.getElementById("ms-js-new-game");
-    if(win) {
-      outcomeBtn.classList.add("win");
-    } else {
-      outcomeBtn.classList.add("loss");
-    }
+    outcomeBtn.classList.toggle("win", win);
+    outcomeBtn.classList.toggle("loss", !win);
   }
 
   /**
@@ -105,7 +103,7 @@ export default class AllUI {
     if(time>=999) {
       time = 999;
     }
-    document.getElementById("ms-js-timer").innerHTML = (""+time).padStart(3, "0");
+    document.getElementById("ms-js-timer").textContent = (""+time).padStart(3, "0");
   }
 
   /**
@@ -115,11 +113,11 @@ export default class AllUI {
   setMineCount(mineCount) {
     const mineEl = document.getElementById("ms-js-mines");
     if(mineCount==="+") {
-      mineCount = parseInt(mineEl.innerHTML)+1;
+      mineCount = parseInt(mineEl.textContent)+1;
     } else if (mineCount==="-") {
-      mineCount = parseInt(mineEl.innerHTML)-1;
+      mineCount = parseInt(mineEl.textContent)-1;
     }
-    mineEl.innerHTML = (""+mineCount).padStart(2, "0");
+    mineEl.textContent = (""+mineCount).padStart(2, "0");
   }
 
   /**
@@ -128,7 +126,7 @@ export default class AllUI {
   clearAlert() {
     if(this.solver) {
       const warning = document.getElementById("ms-js-no-move-warning");
-      warning.innerHTML = "";
+      warning.textContent = "";
     }
   }
 
@@ -138,7 +136,7 @@ export default class AllUI {
    * @param {Number} y
    */
   setClickable(x, y) {
-    let cell = document.getElementById("ms-js-cell-"+x+"-"+y);
+    const cell = document.getElementById("ms-js-cell-"+x+"-"+y);
     if(!cell.classList.contains("disabled")) {
       cell.classList.add("clickable");
     }

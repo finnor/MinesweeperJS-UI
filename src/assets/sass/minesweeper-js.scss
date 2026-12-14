@@ -1,13 +1,21 @@
-@import "variables";
+@use "sass:meta";
+@use "variables" as *;
 
 .minesweeper-js {
   min-width: $game-size;
   text-align: center;
   display: inline-block;
+  box-sizing: border-box;
+  padding: 1rem;
+  color: $black;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: linear-gradient(155deg, #fffdf6, #edf5fc);
+  border: 1px solid #c9dbea;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 30px rgba(23, 50, 77, 0.14);
 
-
-  @import "board";
-  @import "header";
-  @import "helpers";
-  @import "solver";
+  @include meta.load-css("board");
+  @include meta.load-css("header");
+  @include meta.load-css("helpers");
+  @include meta.load-css("solver");
 }

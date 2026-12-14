@@ -4,16 +4,10 @@ export default class HeaderUI
 {
   constructor(newGame, initialDifficulty) {
     this.newGame = newGame;
-    if(initialDifficulty) {
-      let findIndex = gameDifficulties.findIndex(current => current.name.toLowerCase()===initialDifficulty.toLowerCase());
-      if(findIndex===-1) {
-        this.selectedDifficulty = 0;
-      } else {
-        this.selectedDifficulty = findIndex;
-      }
-    } else {
-      this.selectedDifficulty = 0;
-    }
+    const selected = initialDifficulty
+      ? gameDifficulties.findIndex(current => current.name.toLowerCase()===initialDifficulty.toLowerCase())
+      : -1;
+    this.selectedDifficulty = selected===-1 ? 0 : selected;
     this.difficulties = gameDifficulties;
   }
 
@@ -27,9 +21,9 @@ export default class HeaderUI
 
     headerContainer.appendChild(this.createMetrics());
 
-    headerContainer.appendChild(this.createNewGameButton());
-
-    headerContainer.appendChild(this.createDifficultySelect());
+    const newGameButton = this.createNewGameButton();
+    headerContainer.appendChild(newGameButton);
+    headerContainer.appendChild(this.createDifficultySelect(newGameButton));
 
     return headerContainer;
   }
@@ -86,7 +80,7 @@ export default class HeaderUI
   /**
    * Creates the UI for the game difficulty select
    */
-  createDifficultySelect() {
+  createDifficultySelect(newGameButton) {
     const difficultySelect = document.createElement("select");
     difficultySelect.id = "ms-js-difficulty";
     for(let i=0; i<this.difficulties.length; i++) {
@@ -105,6 +99,9 @@ export default class HeaderUI
         const difficulty = this.difficulties[selected];
         this.newGame(difficulty.x, difficulty.y, difficulty.mines);
         this.selectedDifficulty = selected;
+        if(newGameButton) {
+          newGameButton.classList.remove("win", "loss");
+        }
       }
     });
 

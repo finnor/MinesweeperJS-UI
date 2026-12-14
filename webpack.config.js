@@ -22,8 +22,8 @@ module.exports = (env, argv) => {
           "sass-loader"
         ]
       }, {
-        test: /\.ico$/,
-        loader: "url-loader"
+        test: /\.(ico|svg)$/,
+        type: "asset/inline"
       }],
     },
     plugins: [

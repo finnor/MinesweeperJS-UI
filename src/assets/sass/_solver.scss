@@ -1,24 +1,39 @@
+@use "variables" as *;
+
 .solver {
   font-size: 0.75rem;
+  color: $black;
 }
 .solver-btn {
-  padding: 0.5rem;
-  background: linear-gradient(to bottom left, $white, $blue);
+  padding: 0.55rem 1.1rem;
+  background: #285e88;
   color: $white;
   font-size: 1.0rem;
   font-weight: bold;
-  border-color: $blue;
-  border-radius: 0.25rem;
+  border: 1px solid #1e4d72;
+  border-radius: 0.6rem;
+  box-shadow: 0 2px 0 #173a58;
+  cursor: pointer;
   &:active {
-    background: linear-gradient(to bottom left, $white, $dark-blue);
+    background: #1e4d72;
+    box-shadow: none;
   }
   &:focus, &:hover {
-    border-color: $dark-blue;
+    background: #1e4d72;
+  }
+  &:focus-visible {
+    outline: 2px solid $blue;
+    outline-offset: 2px;
   }
 }
 
 // solver mark on the board to indicate a button is clickable
 .clickable {
+  &:not(.disabled) {
+    border-color: #20734b;
+    box-shadow: inset 0 0 0 1px #20734b;
+  }
+
   // normal
   &:not(.disabled):not(.flag) {
     background: $bg-clickable;
@@ -29,14 +44,14 @@
   }
   // if incorrectly flagged, then show flag and bg-color
   &.flag {
-    background: url(../icons/sirea/flag.ico) center no-repeat, $bg-clickable;
+    background: url(../icons/flag.svg) center no-repeat, $bg-clickable;
     -webkit-background-size: contain;
     -moz-background-size: contain;
     -o-background-size: contain;
     background-size: contain;
   }
   &:hover.flag {
-    background: url(../icons/sirea/flag.ico) center no-repeat, $bg-clickable-hover;
+    background: url(../icons/flag.svg) center no-repeat, $bg-clickable-hover;
     -webkit-background-size: contain;
     -moz-background-size: contain;
     -o-background-size: contain;
@@ -53,18 +68,24 @@
   }
 }
 // where the solver is locking at
-.solver-focus {
-  box-shadow: inset 0 0 5px $black;
+.cell-btn.solver-focus,
+.dead.solver-focus {
+  box-shadow: inset 0 0 0 2px $black;
 }
 // used in solver to indicate space outside consideration
 .dead {
   width: $cell-diameter;
   height: $cell-diameter;
-  border: 1px solid $blue;
-  background: gray;
+  border: 1px solid #a9c1d3;
+  border-radius: 0.25rem;
+  background: #c4d4e0;
   padding: 0;
 }
 .tip {
+  > div:empty {
+    display: none;
+  }
+
   div {
     max-width: $cell-diameter*6;
     padding: 0.5rem;
@@ -72,4 +93,8 @@
 }
 .solver-title {
   font-size: 1em;
+}
+
+#ms-js-no-move-warning:empty {
+  display: none;
 }
